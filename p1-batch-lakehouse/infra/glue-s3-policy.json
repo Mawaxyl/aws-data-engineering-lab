@@ -1,0 +1,61 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BronzeIsReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::citymove-raw-ACCOUNT_ID/*"
+    },
+    {
+      "Sid": "ListBronze",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::citymove-raw-ACCOUNT_ID"
+    },
+    {
+      "Sid": "LakeIsReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::citymove-lake-ACCOUNT_ID/*"
+    },
+    {
+      "Sid": "ListLake",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::citymove-lake-ACCOUNT_ID"
+    },
+    {
+      "Sid": "OpsIsReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::citymove-ops-ACCOUNT_ID/*"
+    },
+    {
+      "Sid": "ListOps",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::citymove-ops-ACCOUNT_ID"
+    }
+  ]
+}
