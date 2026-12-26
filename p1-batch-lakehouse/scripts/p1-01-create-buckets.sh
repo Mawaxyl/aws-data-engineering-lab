@@ -17,7 +17,7 @@ set -euo pipefail
 make_bucket () {
   local B="$1"
 
-  if aws s3api head-bucket --bucket "$B" 2>/dev/null; then
+  if aws s3api head-bucket --bucket "$B" >/dev/null 2>&1; then
     echo "  [have] s3://${B}"
   else
     echo "  [make] s3://${B}"

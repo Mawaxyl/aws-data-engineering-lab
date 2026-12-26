@@ -148,7 +148,8 @@ This catches essentially everyone once. The managed policy covers the Glue API, 
 
 ```bash
 aws sso login --profile cm-admin
-AWS_PROFILE=cm-admin source scripts/p1-env.sh
+export AWS_PROFILE=cm-admin
+source scripts/p1-env.sh
 bash scripts/p1-04-iam-glue-role.sh
 ```
 

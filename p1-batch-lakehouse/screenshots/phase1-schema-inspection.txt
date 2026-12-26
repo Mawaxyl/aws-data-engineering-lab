@@ -1,0 +1,163 @@
+
+══════════════════════════════════════════════════════════════════════════════
+  yellow_tripdata_2024-12.parquet
+══════════════════════════════════════════════════════════════════════════════
+  rows          3,668,371
+  columns       19
+  row groups    4
+  file size     58.7 MB
+  created by    parquet-cpp-arrow version 14.0.2
+
+    #  column                     type                   nullable
+──────────────────────────────────────────────────────────────────────────────
+    0  VendorID                   int32                  True
+    1  tpep_pickup_datetime       timestamp[us]          True
+    2  tpep_dropoff_datetime      timestamp[us]          True
+    3  passenger_count            int64                  True
+    4  trip_distance              double                 True
+    5  RatecodeID                 int64                  True
+    6  store_and_fwd_flag         large_string           True
+    7  PULocationID               int32                  True
+    8  DOLocationID               int32                  True
+    9  payment_type               int64                  True
+   10  fare_amount                double                 True
+   11  extra                      double                 True
+   12  mta_tax                    double                 True
+   13  tip_amount                 double                 True
+   14  tolls_amount               double                 True
+   15  improvement_surcharge      double                 True
+   16  total_amount               double                 True
+   17  congestion_surcharge       double                 True
+   18  Airport_fee                double                 True
+
+══════════════════════════════════════════════════════════════════════════════
+  yellow_tripdata_2025-01.parquet
+══════════════════════════════════════════════════════════════════════════════
+  rows          3,475,226
+  columns       20
+  row groups    4
+  file size     56.4 MB
+  created by    parquet-cpp-arrow version 16.1.0
+
+    #  column                     type                   nullable
+──────────────────────────────────────────────────────────────────────────────
+    0  VendorID                   int32                  True
+    1  tpep_pickup_datetime       timestamp[us]          True
+    2  tpep_dropoff_datetime      timestamp[us]          True
+    3  passenger_count            int64                  True
+    4  trip_distance              double                 True
+    5  RatecodeID                 int64                  True
+    6  store_and_fwd_flag         large_string           True
+    7  PULocationID               int32                  True
+    8  DOLocationID               int32                  True
+    9  payment_type               int64                  True
+   10  fare_amount                double                 True
+   11  extra                      double                 True
+   12  mta_tax                    double                 True
+   13  tip_amount                 double                 True
+   14  tolls_amount               double                 True
+   15  improvement_surcharge      double                 True
+   16  total_amount               double                 True
+   17  congestion_surcharge       double                 True
+   18  Airport_fee                double                 True
+   19  cbd_congestion_fee         double                 True
+
+══════════════════════════════════════════════════════════════════════════════
+  yellow_tripdata_2025-02.parquet
+══════════════════════════════════════════════════════════════════════════════
+  rows          3,577,543
+  columns       20
+  row groups    4
+  file size     57.5 MB
+  created by    parquet-cpp-arrow version 16.1.0
+
+    #  column                     type                   nullable
+──────────────────────────────────────────────────────────────────────────────
+    0  VendorID                   int32                  True
+    1  tpep_pickup_datetime       timestamp[us]          True
+    2  tpep_dropoff_datetime      timestamp[us]          True
+    3  passenger_count            int64                  True
+    4  trip_distance              double                 True
+    5  RatecodeID                 int64                  True
+    6  store_and_fwd_flag         large_string           True
+    7  PULocationID               int32                  True
+    8  DOLocationID               int32                  True
+    9  payment_type               int64                  True
+   10  fare_amount                double                 True
+   11  extra                      double                 True
+   12  mta_tax                    double                 True
+   13  tip_amount                 double                 True
+   14  tolls_amount               double                 True
+   15  improvement_surcharge      double                 True
+   16  total_amount               double                 True
+   17  congestion_surcharge       double                 True
+   18  Airport_fee                double                 True
+   19  cbd_congestion_fee         double                 True
+
+══════════════════════════════════════════════════════════════════════════════
+  SCHEMA DIFF — this is the point of the exercise
+══════════════════════════════════════════════════════════════════════════════
+  column                      2024-12     2025-01     2025-02
+──────────────────────────────────────────────────────────────────────────────
+  cbd_congestion_fee      --- MISSING         yes         yes
+
+  Columns that are NOT in every file: cbd_congestion_fee
+
+  This is schema drift, and it is real — not a contrived example.
+  The regulator added a column part-way through the history.
+
+  What it will do to you:
+    * A Glue crawler may create SEPARATE TABLES per schema, or one
+      table whose per-partition schemas disagree.
+    * Athena will then fail a query that spans both partitions with
+      HIVE_PARTITION_SCHEMA_MISMATCH.
+    * Spark reading the prefix without mergeSchema will silently use
+      ONE file's schema for all of them, and drop the new column.
+
+  All three are the same root cause: a Hive-style table has no single
+  authoritative schema. Iceberg does. That is Phase 3.
+
+══════════════════════════════════════════════════════════════════════════════
+  ROW GROUP STATISTICS — yellow_tripdata_2025-02.parquet
+══════════════════════════════════════════════════════════════════════════════
+  These min/max values are why a columnar format can skip data without
+  reading it. Athena and Spark read this footer, compare it to your
+  WHERE clause, and discard whole row groups untouched.
+
+  tpep_pickup_datetime
+    row group 0:  rows=1,048,576  min=2025-01-31 22:22:53  max=2025-02-11 23:54:59  nulls=0
+    row group 1:  rows=1,048,576  min=2025-02-11 10:40:42  max=2025-02-22 11:59:53  nulls=0
+    row group 2:  rows=1,048,576  min=2025-02-01 00:00:00  max=2025-03-01 00:06:32  nulls=0
+    row group 3:  rows=  431,815  min=2025-02-14 14:00:00  max=2025-02-28 23:59:59  nulls=0
+
+  trip_distance
+    row group 0:  rows=1,048,576  min=-0.0  max=11185.4  nulls=0
+    row group 1:  rows=1,048,576  min=-0.0  max=8002.41  nulls=0
+    row group 2:  rows=1,048,576  min=-0.0  max=228782.51  nulls=0
+    row group 3:  rows=  431,815  min=-0.0  max=222201.03  nulls=0
+
+  total_amount
+    row group 0:  rows=1,048,576  min=-1832.85  max=2235.17  nulls=0
+    row group 1:  rows=1,048,576  min=-987.94  max=132555.41  nulls=0
+    row group 2:  rows=1,048,576  min=-960.0  max=1041.3  nulls=0
+    row group 3:  rows=  431,815  min=-35.73  max=445.31  nulls=0
+
+  PULocationID
+    row group 0:  rows=1,048,576  min=1  max=265  nulls=0
+    row group 1:  rows=1,048,576  min=1  max=265  nulls=0
+    row group 2:  rows=1,048,576  min=1  max=265  nulls=0
+    row group 3:  rows=  431,815  min=1  max=265  nulls=0
+
+══════════════════════════════════════════════════════════════════════════════
+  WHAT TO WRITE DOWN IN NOTES.md
+══════════════════════════════════════════════════════════════════════════════
+  * months inspected        2024-12, 2025-01, 2025-02
+  * total rows              10,721,140
+  * columns per file        19, 20, 20
+  * drifting columns        cbd_congestion_fee
+  * type clashes            none
+
+  Screenshot the SCHEMA DIFF block. It is the opening image of the
+  blog post, and it is the evidence that you found the problem by
+  reading the data rather than by waiting for a 3am pipeline failure.
+

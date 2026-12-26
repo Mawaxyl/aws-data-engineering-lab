@@ -3,7 +3,8 @@
 # p1-04-iam-glue-role.sh — the Glue service role.
 #
 #   aws sso login --profile cm-admin
-#   AWS_PROFILE=cm-admin source scripts/p1-env.sh
+#   export AWS_PROFILE=cm-admin
+#   source scripts/p1-env.sh
 #   bash scripts/p1-04-iam-glue-role.sh
 #
 # MUST run as cm-admin, not cm-dev.
@@ -21,6 +22,12 @@ set -euo pipefail
 
 INFRA="$(cd "$(dirname "${BASH_SOURCE[0]}")/../infra" && pwd)"
 TMP="$(mktemp -d)"
+# aws.exe is a Windows program and cannot open Git Bash paths like /c/Users/...
+# cygpath -m turns them into C:/Users/..., which both sides understand.
+if command -v cygpath >/dev/null 2>&1; then
+  INFRA="$(cygpath -m "$INFRA")"
+  TMP="$(cygpath -m "$TMP")"
+fi
 trap 'rm -rf "$TMP"' EXIT
 
 # ---------------------------------------------------------------- guard rail
@@ -31,7 +38,8 @@ if [[ "$CALLER" != *AdminAccess* && "$CALLER" != *Admin* ]]; then
   echo "   This script creates an IAM role, which PowerUserAccess cannot do."
   echo "   Run:"
   echo "       aws sso login --profile cm-admin"
-  echo "       AWS_PROFILE=cm-admin source scripts/p1-env.sh"
+  echo "       export AWS_PROFILE=cm-admin"
+  echo "       source scripts/p1-env.sh"
   echo "       bash scripts/p1-04-iam-glue-role.sh"
   echo
   read -r -p "   Continue anyway? [y/N] " yn

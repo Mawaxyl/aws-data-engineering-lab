@@ -106,7 +106,7 @@ create_or_update_crawler () {
   "Targets": { "S3Targets": [ { "Path": "${PATHS}" } ] },
   "SchemaChangePolicy": { "UpdateBehavior": "UPDATE_IN_DATABASE", "DeleteBehavior": "LOG" },
   "RecrawlPolicy": { "RecrawlBehavior": "CRAWL_EVERYTHING" },
-  "Configuration": ${CONFIG}
+  "Configuration": "${CONFIG//\"/\\\"}"
 }
 JSON
 )

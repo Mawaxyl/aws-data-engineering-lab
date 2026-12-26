@@ -61,7 +61,7 @@ esac
 hdr "Buckets exist, in the right region"
 
 for B in "$RAW_BUCKET" "$LAKE_BUCKET" "$OPS_BUCKET"; do
-  if aws s3api head-bucket --bucket "$B" 2>/dev/null; then
+  if aws s3api head-bucket --bucket "$B" >/dev/null 2>&1; then
     LOC=$(aws s3api get-bucket-location --bucket "$B" \
             --query 'LocationConstraint' --output text 2>/dev/null)
     if [[ "$LOC" == "eu-west-1" ]]; then
@@ -187,9 +187,13 @@ else
 fi
 
 # --- partition prefixes present and nothing unexpected
+# Works the folder names out from the object keys. An earlier version passed
+# --delimiter "/", but Git Bash on Windows rewrites a lone "/" argument into a
+# Windows path, so AWS was asked to split on the wrong text and found nothing.
 FOUND=$(aws s3api list-objects-v2 --bucket "$RAW_BUCKET" \
-          --prefix "${RAW_YELLOW_PREFIX}/" --delimiter "/" \
-          --query 'CommonPrefixes[].Prefix' --output text 2>/dev/null || echo "")
+          --prefix "${RAW_YELLOW_PREFIX}/" \
+          --query 'Contents[].Key' --output text 2>/dev/null \
+        | tr -d '\r' | tr '\t' '\n' | sed 's|/[^/]*$|/|' | sort -u)
 NFOUND=$(echo "$FOUND" | tr '\t' '\n' | grep -c 'ingest_month=' || true)
 NWANT=$(echo "$MONTHS" | wc -w | tr -d ' ')
 [[ "$NFOUND" == "$NWANT" ]] \
