@@ -1,7 +1,7 @@
 # P1 — Governed lakehouse for NYC taxi trips
 
 > Part of the **CityMove Analytics** AWS data engineering lab.
-> **Status:** 🟡 In progress, phases 1 and 2 of 6 done · **Used so far:** S3, Glue, Athena, IAM
+> **Status:** 🟡 In progress, phases 1 and 2 of 7 done · **Used so far:** S3, Glue, Athena, IAM
 
 ---
 
@@ -38,9 +38,8 @@ flowchart LR
 | 3 | One clean trips table, using Iceberg and Spark | ⚪ Next |
 | 4 | Automatic data quality checks | ⚪ Planned |
 | 5 | Revenue table and scheduled pipeline | ⚪ Planned |
-| 6 | Everything rebuilt from CloudFormation | ⚪ Planned |
-
-Lake Formation, Redshift and Quick Sight are also planned for this project.
+| 6 | Access rules, warehouse and dashboard: Lake Formation, Redshift, Quick Sight | ⚪ Planned |
+| 7 | Everything rebuilt from CloudFormation | ⚪ Planned |
 
 ## 4. The data
 

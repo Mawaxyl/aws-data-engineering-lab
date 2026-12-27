@@ -12,7 +12,7 @@ costs, a security review and what went wrong.
 | # | Project | Layer | Services | Status |
 |---|---|---|---|---|
 | [P0](./p0-foundations/) | Foundations: identity and networking | Bronze | IAM, Identity Center, VPC, Budgets | ✅ Complete |
-| [P1](./p1-batch-lakehouse/) | Governed lakehouse for NYC taxi trips | Bronze | S3, Glue, Athena, Iceberg, Lake Formation, Redshift, Quick Sight | 🟡 In progress: phases 1 and 2 of 6 done |
+| [P1](./p1-batch-lakehouse/) | Governed lakehouse for NYC taxi trips | Bronze | S3, Glue, Athena, Iceberg, Lake Formation, Redshift, Quick Sight | 🟡 In progress: phases 1 and 2 of 7 done |
 | [P2](./p2-kinesis-streaming/) | Real-time rides and fraud alerts | Bronze | Kinesis, Firehose, Managed Flink, Lambda, DynamoDB, OpenSearch | ⚪ Planned |
 | [P3](./p3-msk-kafka/) | Kafka on AWS with MSK | Bronze | MSK, MSK Serverless, MSK Connect | ⚪ Planned |
 | [P4](./p4-oltp-cdc/) | OLTP to analytics with CDC | Silver | RDS, Aurora, DMS, AppFlow, Snowflake | ⚪ Planned |
@@ -53,4 +53,4 @@ Four posts a week, drafted in [`linkedin/`](./linkedin/) and mirrored to
 
 ## Author
 
-Mukthar Datore — preparing for AWS Certified Data Engineer – Associate (DEA-C01).
+Mukthar Abdulwaheed — preparing for AWS Certified Data Engineer – Associate (DEA-C01).
