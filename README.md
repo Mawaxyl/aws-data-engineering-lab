@@ -4,15 +4,15 @@ Ten projects building one end-to-end data platform for a fictional ride-hailing 
 logistics company, covering every domain of the AWS Certified Data Engineer – Associate
 (DEA-C01) exam.
 
-Every project ships with: the business problem, an architecture diagram, runnable
-infrastructure code, real costs, a security review and a written post-mortem.
+Each finished project covers the business problem, an architecture diagram, runnable code,
+costs, a security review and what went wrong.
 
-**Region:** eu-west-1 (Ireland) · **Target cost:** under $30/month · **Every project ends with teardown.**
+**Region:** eu-west-1 (Ireland) · **Target cost:** under $30/month · **Anything that costs money is removed after each project.**
 
 | # | Project | Layer | Services | Status |
 |---|---|---|---|---|
-| [P0](./p0-foundations/) | Foundations: identity and networking | Bronze | IAM, Identity Center, VPC, KMS | 🟡 In progress |
-| [P1](./p1-batch-lakehouse/) | Governed lakehouse for NYC taxi trips | Bronze | S3, Glue, Athena, Iceberg, Lake Formation, Redshift, Quick Sight | ⚪ Planned |
+| [P0](./p0-foundations/) | Foundations: identity and networking | Bronze | IAM, Identity Center, VPC, Budgets | ✅ Complete |
+| [P1](./p1-batch-lakehouse/) | Governed lakehouse for NYC taxi trips | Bronze | S3, Glue, Athena, Iceberg, Lake Formation, Redshift, Quick Sight | 🟡 In progress: phases 1 and 2 of 6 done |
 | [P2](./p2-kinesis-streaming/) | Real-time rides and fraud alerts | Bronze | Kinesis, Firehose, Managed Flink, Lambda, DynamoDB, OpenSearch | ⚪ Planned |
 | [P3](./p3-msk-kafka/) | Kafka on AWS with MSK | Bronze | MSK, MSK Serverless, MSK Connect | ⚪ Planned |
 | [P4](./p4-oltp-cdc/) | OLTP to analytics with CDC | Silver | RDS, Aurora, DMS, AppFlow, Snowflake | ⚪ Planned |

@@ -1,82 +1,91 @@
 # P0 — Foundations: identity, access and networking
 
 > Part of the **CityMove Analytics** AWS data engineering lab.
-> Services: IAM, VPC, KMS, CLI, Identity Center
+> **Status:** ✅ Complete · **Services:** IAM, IAM Identity Center, VPC, AWS Budgets
 
 ---
 
 ## 1. Business problem
 
-_What CityMove needs and why the current situation doesn't deliver it. Two or three
-sentences, no AWS service names._
+CityMove needs a safe place to build its data platform. Before any data arrives, access must
+be controlled, costs must be watched, and databases must not be reachable from the internet.
 
 ## 2. Architecture
 
-![architecture](../docs/diagrams/p0-architecture.png)
+```mermaid
+flowchart TB
+  user[Engineer] -->|SSO, short-lived credentials| idc[IAM Identity Center]
+  net[Internet] <--> igw[Internet Gateway]
+  subgraph vpc[VPC 10.0.0.0/16, eu-west-1]
+    igw <--> pub[2 public subnets<br/>eu-west-1a and 1b]
+    priv[2 private subnets<br/>eu-west-1a and 1b]
+    priv --> gw[Gateway endpoints]
+  end
+  gw --> s3[(Amazon S3)]
+  gw --> ddb[(DynamoDB)]
+```
 
-_Draw it in draw.io or Excalidraw with the official AWS icon set. Show VPC and subnet
-boundaries, label arrows with the mechanism ("DMS CDC", "Firehose, 60s buffer"), and
-draw the failure paths, not just the happy path._
-
-| Service | Why this one, and not the alternative |
+| Choice | Why, and not the alternative |
 | --- | --- |
-|  |  |
+| IAM Identity Center | Credentials expire, so there are no long-lived access keys to leak |
+| Two Availability Zones | One zone failing does not take everything down |
+| Gateway endpoints for S3 and DynamoDB | Free. A NAT Gateway would cost about $33 a month |
+| Security groups that refer to each other | Access follows the role of a resource, not its IP address |
 
-## 3. The data
+## 3. What was built
 
-| Source | URL | Size | What it is |
-| --- | --- | --- | --- |
-|  |  |  |  |
+| Part | Detail |
+| --- | --- |
+| Everyday login | `DataEngineer` permission set (PowerUserAccess, 4 hours) |
+| Admin login | `AdminAccess` permission set (1 hour), used only when needed |
+| Public subnets | `10.0.1.0/24`, `10.0.2.0/24`, with a route to the Internet Gateway |
+| Private subnets | `10.0.11.0/24`, `10.0.12.0/24`, with no route to the internet |
+| Cost alerts | $2 a day, $30 a month, and anomaly detection |
 
-## 4. Build in the console
+**Security groups**
 
-_Numbered steps. Note what each option is actually called — that's what the exam tests._
-
-## 5. Rebuild with CLI / IaC
-
-_Scripts live in `infra/`. Delete the console version first and rebuild from code._
-
-## 6. Test and monitor
-
-**Data quality**
-
-**CloudWatch metrics and alarms**
-
-**Results — the numbers that make the post worth reading**
-
-| Measure | Before | After |
+| Group | Allows in | Why |
 | --- | --- | --- |
-| Query runtime |  |  |
-| Data scanned |  |  |
+| Glue | All TCP from itself | Glue workers must talk to each other |
+| Database | Port 5432 from the Glue group only | Only Glue jobs can reach PostgreSQL |
+| Kafka client | Port 9098 from itself | Kafka access using IAM (Project 3) |
 
-## 7. Security review
+## 4. How it was built
 
-_The five questions, answered for every service in this project._
+1. Created the VPC in the console to learn what each option does.
+2. Deleted it and rebuilt it from [`01-create-vpc.sh`](../scripts/01-create-vpc.sh).
+3. Checked it with [`02-verify.sh`](../scripts/02-verify.sh): **22 passed, 1 warning, 0 failed**.
 
-| Service | Who can access it (IAM) | At rest | In transit | Network | Audit |
-| --- | --- | --- | --- | --- | --- |
-|  |  |  |  |  |  |
+The IDs that later projects use are in [`infra/vpc-outputs.json`](./infra/vpc-outputs.json).
 
-## Cost
+## 5. Screenshots
 
-| Item | Rate | Hours used | Cost |
-| --- | --- | --- | --- |
-|  |  |  |  |
+**Public subnets**
 
-**Actual cost from Cost Explorer (filter: `project=p0`):** $
+![Public VPC setup](./screenshots/public_vpc.png)
 
-## Teardown
+**Private subnets**
 
-- [ ]
-- [ ] Verified in Cost Explorer the next day that daily cost returned to baseline
+![Private VPC setup](./screenshots/private_vpc1a.png)
 
-## Lessons learned
+## 6. Security review
 
-_See `NOTES.md` for the raw errors. This section is the distilled version — it becomes
-the "what broke" part of the blog post._
+| Question | Answer |
+| --- | --- |
+| Who can get in? | Only Identity Center users, with MFA. There are no IAM users |
+| Are there long-lived keys? | No. `~/.aws/credentials` does not exist |
+| Can the internet reach the private subnets? | No. They have no route to the Internet Gateway |
 
-## Links
+## 7. Cost
 
-- Blog post:
-- LinkedIn post:
-- Diagram source: `../docs/diagrams/p0-architecture.drawio`
+**$0 a month.** The VPC, subnets, route tables, security groups and gateway endpoints are free.
+It stays in place because later projects use it.
+
+## 8. What I learned
+
+- A subnet is public only because its route table sends `0.0.0.0/0` to an Internet Gateway.
+- "Service not supported" can be a policy, not a technical limit. My first AWS account had
+  organisation rules that blocked services I needed.
+- Check the "Last updated" time in the console before deciding something is broken.
+
+Errors and causes: [`NOTES.md`](./NOTES.md) · Background: [networking primer](../docs/networking-primer.md)
