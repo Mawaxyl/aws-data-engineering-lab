@@ -53,9 +53,9 @@ fi
 # ===========================================================================
 echo "==> databases"
 for DB_PAIR in \
-  "${DB_RAW}|Bronze — raw TLC files exactly as the regulator sent them" \
-  "${DB_SILVER}|Silver — cleansed, deduplicated, Iceberg" \
-  "${DB_GOLD}|Gold — curated aggregates for the dashboard" ; do
+  "${DB_RAW}|Bronze - raw TLC files exactly as the regulator sent them" \
+  "${DB_SILVER}|Silver - cleansed, deduplicated, Iceberg" \
+  "${DB_GOLD}|Gold - curated aggregates for the dashboard" ; do
   DB="${DB_PAIR%%|*}" ; DESC="${DB_PAIR#*|}"
   if aws glue get-database --name "$DB" >/dev/null 2>&1; then
     echo "  [have] ${DB}"
@@ -200,7 +200,7 @@ for T in $TABLES; do
                             --query 'Table.PartitionKeys[].Name' --output text)"
 
   NP=$(aws glue get-partitions --database-name "$DB_RAW" --table-name "$T" \
-         --query 'length(Partitions)' --output text 2>/dev/null || echo 0)
+         --query 'length(Partitions)' --output text 2>/dev/null | awk '{t+=$1} END {print t+0}')
   echo "     partition values found: ${NP}"
 
   # --- the crucial check: do the partitions all agree on a schema?

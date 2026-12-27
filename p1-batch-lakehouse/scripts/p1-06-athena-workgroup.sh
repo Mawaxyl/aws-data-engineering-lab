@@ -47,7 +47,7 @@ else
   echo "  [make] ${ATHENA_WORKGROUP}"
   aws athena create-work-group \
     --name "$ATHENA_WORKGROUP" \
-    --description "CityMove P1 — capped at 1 GiB scanned per query" \
+    --description "CityMove P1 - capped at 1 GiB scanned per query" \
     --configuration "$CONFIG" \
     --tags "Key=project,Value=${PROJECT}" \
            "Key=owner,Value=${OWNER}" \
@@ -71,8 +71,7 @@ echo
 echo "  Note the detail most people get backwards: FAILED Athena queries are"
 echo "  free, but CANCELLED ones are billed for whatever they had already"
 echo "  scanned. The cap does not make a bad query free — it puts a hard"
-echo "  ceiling on it. Same idea as your \$2/day budget: it does not warn"
-echo "  you, it stops you."
+echo "  ceiling on it. Your \$2/day budget is different: it only emails you."
 echo
 echo "  Set the console to use this workgroup:"
 echo "    Athena -> Query editor -> Workgroup dropdown (top right) -> ${ATHENA_WORKGROUP}"

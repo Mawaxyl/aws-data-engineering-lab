@@ -56,7 +56,7 @@ else
   aws iam create-role \
     --role-name "$GLUE_ROLE" \
     --assume-role-policy-document "file://${INFRA}/glue-trust-policy.json" \
-    --description "CityMove P1 — Glue crawlers and ETL jobs" \
+    --description "CityMove P1 - Glue crawlers and ETL jobs" \
     --max-session-duration 7200 \
     --tags "Key=project,Value=${PROJECT}" "Key=owner,Value=${OWNER}" "Key=env,Value=${ENVIRONMENT}" \
     >/dev/null

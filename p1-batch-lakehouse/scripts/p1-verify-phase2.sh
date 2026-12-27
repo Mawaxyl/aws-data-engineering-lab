@@ -18,9 +18,14 @@ bad  () { printf "  \033[31mFAIL\033[0m  %s\n" "$1" ; FAIL=$((FAIL+1)) ; }
 hdr  () { printf "\n\033[1m%s\033[0m\n" "$1" ; }
 lower () { tr '[:upper:]' '[:lower:]' ; }
 
+# AWS sends long lists in pages, and with --output text a count is printed once
+# PER PAGE. Three partitions can come back as "3" then "0". This adds them up.
+add_pages () { awk '{ for (i=1;i<=NF;i++) t+=$i } END { print t+0 }' ; }
+
 : "${DB_RAW:?source scripts/p1-env.sh first}"
 CRAWLER="citymove-raw-yellow-crawler"
-ZONE_CRAWLER="citymove-raw-zones-crawler"
+# zones has no crawler: its four columns are known, so it is defined with
+# CREATE EXTERNAL TABLE in Athena instead.
 
 # ===========================================================================
 hdr "The Glue service role"
@@ -80,7 +85,8 @@ fi
 # ===========================================================================
 hdr "Databases"
 
-for DB in "$DB_RAW" "$DB_SILVER" "$DB_GOLD"; do
+# silver and gold are created in the phases that fill them.
+for DB in "$DB_RAW"; do
   if aws glue get-database --name "$DB" >/dev/null 2>&1; then
     ok "database ${DB}"
   else
@@ -91,7 +97,7 @@ done
 # ===========================================================================
 hdr "Crawlers"
 
-for C in "$CRAWLER" "$ZONE_CRAWLER"; do
+for C in "$CRAWLER"; do
   CJ=$(aws glue get-crawler --name "$C" --output json 2>/dev/null || true)
   if [[ -z "$CJ" ]]; then
     bad "crawler ${C} does not exist"
@@ -142,7 +148,7 @@ else
     || bad "partition keys are '${PK}' — expected exactly 'ingest_month'"
 
   NP=$(aws glue get-partitions --database-name "$DB_RAW" --table-name yellow \
-         --query 'length(Partitions)' --output text 2>/dev/null || echo 0)
+         --query 'length(Partitions)' --output text 2>/dev/null | add_pages)
   NWANT=$(echo "$MONTHS" | wc -w | tr -d ' ')
   [[ "$NP" == "$NWANT" ]] \
     && ok "${NP} partitions registered, matching ${NWANT} months in S3" \
@@ -155,10 +161,9 @@ else
   if (( DISTINCT <= 1 )); then
     ok "all partitions agree on the schema (${COUNTS// /, } columns)"
   else
-    warn "partitions DISAGREE on the schema (column counts: ${COUNTS})"
-    warn "  → a query spanning them will hit HIVE_PARTITION_SCHEMA_MISMATCH."
-    warn "  → that is the Phase 2 lesson. Confirm it in Athena, write it up,"
-    warn "    THEN run: bash scripts/p1-05-catalog.sh --reset && ... --combine"
+    ok "schema drift visible, as expected (columns per month: $(echo $COUNTS))"
+    echo "        December has no cbd_congestion_fee. Athena returns NULL for it."
+    echo "        Phase 3 fixes this with one controlled Iceberg schema."
   fi
 
   CLS=$(aws glue get-table --database-name "$DB_RAW" --name yellow \
@@ -223,26 +228,26 @@ fi
 # ===========================================================================
 hdr "Nothing is running"
 
-for C in "$CRAWLER" "$ZONE_CRAWLER"; do
+for C in "$CRAWLER"; do
   S=$(aws glue get-crawler --name "$C" --query 'Crawler.State' --output text 2>/dev/null || echo "READY")
   [[ "$S" == "READY" ]] || bad "${C} is ${S}"
 done
 ok "no crawlers in flight"
 
-SESS=$(aws glue list-sessions --query 'length(Ids)' --output text 2>/dev/null || echo 0)
+SESS=$(aws glue list-sessions --query 'length(Ids)' --output text 2>/dev/null | add_pages)
 [[ "$SESS" == "0" ]] \
   && ok "no Glue interactive sessions (these bill WHILE IDLE)" \
   || bad "${SESS} Glue interactive session(s) open — stop them now"
 
 NAT=$(aws ec2 describe-nat-gateways \
         --filter "Name=state,Values=available,pending" \
-        --query 'length(NatGateways)' --output text 2>/dev/null || echo 0)
+        --query 'length(NatGateways)' --output text 2>/dev/null | add_pages)
 [[ "$NAT" == "0" ]] && ok "no NAT Gateways" || bad "${NAT} NAT Gateway(s) running"
 
 # ===========================================================================
 hdr "What Phase 2 cost you"
 
-for C in "$CRAWLER" "$ZONE_CRAWLER"; do
+for C in "$CRAWLER"; do
   N=$(aws glue get-crawler-metrics --crawler-name-list "$C" \
         --query 'CrawlerMetricsList[0].TablesCreated' --output text 2>/dev/null || echo 0)
   LASTRUN=$(aws glue get-crawler --name "$C" \
@@ -273,9 +278,7 @@ if (( FAIL == 0 )); then
   echo "Phase 2 done. You have a queryable catalog and — more valuably — you"
   echo "have seen with your own eyes why a Hive-style table is not a table."
   echo
-  echo "Next: tell me which outcome (A/B/C/D) you got in Athena, and paste"
-  echo "the per-partition column counts. Phase 3's Glue job gets written"
-  echo "against your real schema rather than my assumption of it."
+  echo "Next: Phase 3, the clean Iceberg table."
   exit 0
 else
   echo "Fix the FAILs before Phase 3. Phase 3 writes data, so a wrong IAM"

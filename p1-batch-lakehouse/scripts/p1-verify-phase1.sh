@@ -24,6 +24,10 @@ hdr  () { printf "\n\033[1m%s\033[0m\n" "$1" ; }
 
 lower () { tr '[:upper:]' '[:lower:]' ; }
 
+# AWS sends long lists in pages, and with --output text a count is printed once
+# PER PAGE. Three partitions can come back as "3" then "0". This adds them up.
+add_pages () { awk '{ for (i=1;i<=NF;i++) t+=$i } END { print t+0 }' ; }
+
 : "${RAW_BUCKET:?source scripts/p1-env.sh first}"
 
 # ===========================================================================
@@ -210,7 +214,7 @@ hdr "Cost guardrails still in place"
 
 NAT=$(aws ec2 describe-nat-gateways --region "$AWS_REGION" \
         --filter "Name=state,Values=available,pending" \
-        --query 'length(NatGateways)' --output text 2>/dev/null || echo "0")
+        --query 'length(NatGateways)' --output text 2>/dev/null | add_pages)
 [[ "$NAT" == "0" ]] \
   && ok "no NAT Gateways (would be ~\$33/month each)" \
   || bad "${NAT} NAT Gateway(s) RUNNING — delete now"
@@ -227,13 +231,13 @@ fi
 
 # Nothing in P1 Phase 1 should be running compute at all.
 GJ=$(aws glue get-job-runs --region "$AWS_REGION" --job-name citymove-silver-trips \
-       --query "length(JobRuns[?JobRunState=='RUNNING'])" --output text 2>/dev/null || echo "0")
+       --query "length(JobRuns[?JobRunState=='RUNNING'])" --output text 2>/dev/null | add_pages)
 [[ "$GJ" == "0" ]] \
   && ok "no Glue job runs in flight" \
   || bad "${GJ} Glue job run(s) RUNNING"
 
 SESS=$(aws glue list-sessions --region "$AWS_REGION" \
-         --query "length(Ids)" --output text 2>/dev/null || echo "0")
+         --query "length(Ids)" --output text 2>/dev/null | add_pages)
 [[ "$SESS" == "0" ]] \
   && ok "no Glue interactive sessions open" \
   || bad "${SESS} Glue interactive session(s) OPEN — these bill while idle. Stop them."
@@ -242,7 +246,7 @@ SESS=$(aws glue list-sessions --region "$AWS_REGION" \
 hdr "Storage footprint"
 
 TOTAL=$(aws s3api list-objects-v2 --bucket "$RAW_BUCKET" \
-          --query 'sum(Contents[].Size)' --output text 2>/dev/null || echo "0")
+          --query 'sum(Contents[].Size)' --output text 2>/dev/null | add_pages)
 if [[ "$TOTAL" =~ ^[0-9]+$ ]] && (( TOTAL > 0 )); then
   MB=$(( TOTAL / 1024 / 1024 ))
   COST=$(awk -v m="$MB" 'BEGIN{printf "%.4f", m/1024*0.023}')
