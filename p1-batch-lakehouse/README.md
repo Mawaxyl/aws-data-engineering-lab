@@ -1,7 +1,7 @@
 # P1 — Governed lakehouse for NYC taxi trips
 
 > Part of the **CityMove Analytics** AWS data engineering lab.
-> **Status:** 🟡 In progress, phases 1 and 2 of 7 done · **Used so far:** S3, Glue, Athena, IAM
+> **Status:** 🟡 In progress, phases 1 to 3 of 7 done · **Used so far:** S3, Glue, Spark, Iceberg, Athena, IAM
 
 ---
 
@@ -22,11 +22,12 @@ flowchart LR
   crawl --> cat[Glue Data Catalog]
   cat --> ath[Athena SQL]
   raw --> ath
-  raw -.-> job[Glue Spark job]
-  job -.-> silver[(Clean trips<br/>Iceberg)]
+  raw --> job[Glue Spark job]
+  job --> silver[(Clean trips<br/>Iceberg)]
+  silver --> ath
   silver -.-> gold[(Daily revenue<br/>per zone)]
   classDef planned stroke-dasharray: 5 5
-  class job,silver,gold planned
+  class gold planned
 ```
 
 ## 3. Progress
@@ -35,8 +36,8 @@ flowchart LR
 | --- | --- | --- |
 | 1 | Raw files stored safely in S3 | ✅ Done |
 | 2 | Raw files queryable with SQL | ✅ Done |
-| 3 | One clean trips table, using Iceberg and Spark | ⚪ Next |
-| 4 | Automatic data quality checks | ⚪ Planned |
+| 3 | One clean trips table, using Iceberg and Spark | ✅ Done |
+| 4 | Automatic data quality checks | ⚪ Next |
 | 5 | Revenue table and scheduled pipeline | ⚪ Planned |
 | 6 | Access rules, warehouse and dashboard: Lake Formation, Redshift, Quick Sight | ⚪ Planned |
 | 7 | Everything rebuilt from CloudFormation | ⚪ Planned |
@@ -61,12 +62,16 @@ flowchart LR
 *One 1.6-mile trip was recorded as $863,380. It is left out here. The quality checks in Phase 4
 are there to catch rows like this.
 
-**Reading less data costs less.** Athena charges by data read, and both queries ask for January revenue:
+**Reading less data costs less.** Athena charges by data read, and each query asks for January revenue:
 
 | Filter | Data read |
 | --- | --- |
-| By folder (`ingest_month`) | 5.64 MB |
-| By pickup date | 41.54 MB |
+| Raw files, by folder (`ingest_month`) | 5.64 MB |
+| Raw files, by pickup date | 41.54 MB |
+| **Clean Iceberg table, by pickup date** | **5.57 MB** |
+
+**Loading the same files twice changes nothing.** The clean table holds 10,721,134 trips after one
+run and after two.
 
 ## 6. What the data taught me
 
@@ -100,6 +105,7 @@ From `p1-batch-lakehouse`, in Git Bash, after `aws sso login`:
 | Create the Glue role (admin login) | `bash scripts/p1-04-iam-glue-role.sh` |
 | Create the Athena workgroup | `bash scripts/p1-06-athena-workgroup.sh` |
 | Check phase 2 | `bash scripts/p1-verify-phase2.sh` |
+| Create the Spark job | `bash scripts/p1-07-silver-job.sh` |
 
 I created the database and crawler in the console. The queries are in [`sql/`](./sql/).
 

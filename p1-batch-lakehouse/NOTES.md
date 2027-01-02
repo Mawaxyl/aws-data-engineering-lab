@@ -6,26 +6,6 @@ value. Every "what broke" section and every LinkedIn gotcha comes out of this fi
 
 ---
 
-## Template
-
-### <date> — <short description>
-
-**What I ran**
-```
-```
-
-**Error, verbatim**
-```
-```
-
-**What I thought was wrong**
-
-**What was actually wrong**
-
-**How I'd spot it faster next time**
-
----
-
 # In my own words
 
 **Phase 1.** I downloaded the Parquet files and put them in their folders. I read them before
@@ -36,6 +16,14 @@ the S3 buckets, set up one folder per month, and uploaded the files.
 the database, and after that the crawler, which read the files and created the table. The
 partitions came from the S3 folder names, so `ingest_month` became a column I could use in SQL
 when I queried the table in Athena.
+
+**Phase 3.** First I practised in Athena. I created a small Iceberg table with a trip ID and
+used `MERGE` on it. Loading the same values again did not create duplicates: a trip that
+already existed was updated, and only new trips were added.
+
+Then I used a Glue ETL job to run my Spark script on the real data. It cleaned the columns,
+created a trip ID for every trip, and merged all three files into one Iceberg table. I ran the
+job twice, and Athena gave the same results both times.
 
 **An error I learned from**
 - **What happened:** the verification script reported errors on things that were correct.
@@ -126,6 +114,43 @@ JFK earned more than Midtown with fewer trips, because each trip is worth about 
 as much. The ranking stays the same with or without the bad row.
 
 **Cost:** the crawler run used 0.109 DPU-hours. Actual charge: <check Cost Explorer>
+
+## Phase 3: one clean trips table (2 Jan 2027)
+
+**Goal:** one table that CityMove can trust, even when corrected files are sent again.
+
+**What I built**
+1. A small practice Iceberg table in Athena, to learn `MERGE`, snapshots and time travel.
+2. A Glue Spark job, `citymove-silver-trips`, that reads all the raw files, cleans them and
+   merges them into the Iceberg table `citymove_silver.trips`.
+
+**What the job does:** gives every month the same columns, uses clear names, stores money as
+exact decimals, and builds a `trip_id` from the columns I chose.
+
+**How I checked it**
+
+| Check | Result |
+|---|---|
+| Raw rows | 10,721,140 |
+| Clean trips | 10,721,134 |
+| Unique trip IDs | 10,721,134 |
+| Total revenue | $282,442,619.88, the same as a separate test on the local files |
+| After running the job a second time | The same numbers |
+
+Six rows were removed because they shared a trip ID with another row. The larger amount was kept.
+
+**What I found**
+1. **Loading the same files twice does not double the revenue.** Simply adding rows would have
+   given 21,442,268. `MERGE` updates a trip that is already there. This is called idempotent.
+2. **January by pickup date now reads 5.57 MB instead of 41.54 MB.** The table is organised by
+   pickup month, so Athena skips the other months. This is hidden partitioning.
+3. **Every change is kept as a snapshot,** so I can see the table as it was before a bad load.
+4. **The trip ID is expensive to read.** Checking that IDs are unique read 365 MB, because a
+   64-character code does not compress well. Queries that do not need it should leave it out.
+
+**Cost:** one run took 4 minutes 7 seconds on 2 DPUs, about $0.06.
+
+**Still to fix:** impossible values, such as the $863,380 trip, are still in this table.
 
 ## What Phases 3 and 4 need to fix
 
